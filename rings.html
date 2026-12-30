@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>be back my love?</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
+  canvas{position:fixed;inset:0;display:block}
+  .txt{
+    position:fixed;left:0;right:0;top:67%;text-align:center;
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+    font-size:clamp(25px,7vw,54px);font-weight:900;letter-spacing:1px;
+    direction:ltr;
+    background:linear-gradient(90deg,#fff6fa,#ffb0d2 38%,#ffdf8e 68%,#d8c4ff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(255,90,150,.9)) drop-shadow(0 0 40px rgba(255,180,110,.5));
+    opacity:0;transform:translateY(18px) scale(.92);
+    transition:opacity 1s ease,transform 1s cubic-bezier(.2,.8,.2,1);
+    pointer-events:none;user-select:none;
+  }
+  .txt.show{
+    opacity:1;transform:translateY(0) scale(1);
+    animation:pulse 1.8s ease-in-out infinite 1s;
+  }
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="txt" id="txt">be back my love?</div>
+<script>
+(function(){
+'use strict';
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,CW=10,CH=16,cols=0,rows=0;
+
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=innerWidth; H=innerHeight;
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  cv.style.width=W+'px'; cv.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const tc=clamp(Math.round(W/9.5),42,76);
+  CW=W/tc; CH=CW*1.62;
+  cols=tc+1; rows=Math.ceil(H/CH)+1;
+  ctx.font=`${Math.max(8,Math.round(CH*0.8))}px "Courier New",monospace`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+}
+resize(); addEventListener('resize',resize);
+
+const RAMP=` .'^",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$`;
+const RL=RAMP.length-1;
+
+/* ستاره‌ها */
+const SC=['#fff','#ffc9de','#9fe8ff','#d9b3ff','#ffd9b3'];
+const stars=[];
+function reset(s){s.x=Math.random()*2-1;s.y=Math.random()*2-1;s.z=1;s.p=Math.random()*6.28;s.c=(Math.random()*5)|0;}
+for(let i=0;i<420;i++){const s={};reset(s);s.z=0.05+Math.random()*0.95;stars.push(s);}
+
+/* استیکر حلقه */
+function ring(cx,cy,r,tilt,ph,g1,g2,pop){
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(tilt);
+  const rr=r*pop; if(rr<2){ctx.restore();return;}
+  ctx.save();
+  ctx.shadowColor='rgba(255,100,170,.95)'; ctx.shadowBlur=30;
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=Math.max(12,rr*.28);
+  ctx.beginPath(); ctx.ellipse(0,0,rr,rr*.78,0,0,6.283); ctx.stroke();
+  ctx.restore();
+
+  ctx.strokeStyle='#fff'; ctx.lineWidth=Math.max(6,rr*.17);
+  ctx.beginPath(); ctx.ellipse(0,0,rr,rr*.78,0,0,6.283); ctx.stroke();
+
+  const g=ctx.createLinearGradient(-rr,-rr,rr,rr);
+  g.addColorStop(0,g1); g.addColorStop(.5,g2); g.addColorStop(1,'#fff2c4');
+  ctx.strokeStyle=g; ctx.lineWidth=Math.max(4,rr*.10);
+  ctx.beginPath(); ctx.ellipse(0,0,rr,rr*.78,0,0,6.283); ctx.stroke();
+
+  const gp=.35+.15*Math.sin(ph);
+  ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.lineWidth=Math.max(2,rr*.045);
+  ctx.beginPath(); ctx.ellipse(0,0,rr*.96,rr*.75,0,gp,gp+.85); ctx.stroke();
+  ctx.restore();
+}
+
+function diamond(cx,cy,s,t){
+  if(s<2)return;
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(Math.sin(t*2)*.06);
+  ctx.beginPath(); ctx.moveTo(0,-s); ctx.lineTo(s*.72,0); ctx.lineTo(0,s); ctx.lineTo(-s*.72,0); ctx.closePath();
+  const g=ctx.createLinearGradient(-s,-s,s,s);
+  g.addColorStop(0,'#fff'); g.addColorStop(.45,'#ffd6ee'); g.addColorStop(.75,'#ff86c2'); g.addColorStop(1,'#ffe6a8');
+  ctx.fillStyle=g; ctx.shadowColor='rgba(255,130,200,.95)'; ctx.shadowBlur=24; ctx.fill();
+  ctx.lineWidth=Math.max(2,s*.12); ctx.strokeStyle='#fff'; ctx.stroke();
+  ctx.restore();
+}
+
+/* قلب کاراکتری */
+const heartPal=['rgb(60,8,28)','rgb(120,18,55)','rgb(190,35,85)','rgb(235,65,120)','rgb(255,140,185)','rgb(255,225,240)'];
+function heart(t,a){
+  const cy=H*.47, R=Math.min(W*.23,H*.115)*(1+.07*Math.sin(t*7.2));
+  if(a<.01)return;
+  const grd=ctx.createRadialGradient(W/2,cy,0,W/2,cy,R*2.4);
+  grd.addColorStop(0,`rgba(255,65,130,${(.25*a).toFixed(3)})`);
+  grd.addColorStop(1,'rgba(255,65,130,0)');
+  ctx.globalAlpha=1; ctx.globalCompositeOperation='lighter';
+  ctx.fillStyle=grd; ctx.fillRect(W/2-R*2.4,cy-R*2.4,R*4.8,R*4.8);
+  ctx.globalCompositeOperation='source-over';
+
+  const i0=clamp(Math.floor((W/2-1.25*R)/CW),0,cols-1);
+  const i1=clamp(Math.ceil((W/2+1.25*R)/CW),0,cols-1);
+  const j0=clamp(Math.floor((cy-1.3*R)/CH),0,rows-1);
+  const j1=clamp(Math.ceil((cy+1.35*R)/CH),0,rows-1);
+  ctx.globalAlpha=1;
+  for(let j=j0;j<=j1;j++){
+    const py=(j+.5)*CH, Y=-(py-cy)/R, Y2=Y*Y, Y3=Y2*Y;
+    for(let i=i0;i<=i1;i++){
+      const px=(i+.5)*CW, X=(px-W/2)/R, X2=X*X, q=X2+Y2-1, fv=q*q*q-X2*Y3;
+      if(fv>=0)continue;
+      let b=.34+.66*Math.exp(fv*5.5);
+      b*=a*(.84+.16*Math.sin(t*7+i*.6+j*.9));
+      if(b<.06)continue;
+      const ch=RAMP[Math.min(RL,Math.floor(b*RL))];
+      if(ch===' ')continue;
+      ctx.fillStyle=heartPal[clamp(Math.floor(b*5),0,5)];
+      ctx.fillText(ch,px,py);
+    }
+  }
+}
+
+const txt=document.getElementById('txt');
+let st=performance.now(), last=0;
+
+function frame(now){
+  requestAnimationFrame(frame);
+  if(now-last<33)return;
+  const dt=Math.min(.06,(now-last)/1000)||.016; last=now;
+  const t=(now-st)/1000;
+
+  ctx.globalAlpha=1; ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+
+  // ستاره‌ها
+  const f=Math.min(W,H)*.32;
+  for(const s of stars){
+    s.z-=.28*dt; if(s.z<.05)reset(s);
+    const k=1/s.z, x=W/2+s.x*f*k, y=H/2+s.y*f*k;
+    if(x<-20||x>W+20||y<-20||y>H+20)continue;
+    const bz=(1-s.z*.9)*(.72+.28*Math.sin(t*5+s.p));
+    if(bz<.1)continue;
+    ctx.fillStyle=SC[s.c];
+    ctx.fillText(bz<.35?'.':bz<.6?'+':bz<.8?'*':'✦',x,y);
+  }
+
+  // حلقه‌ها
+  const cyR=H*.29;
+  const pop=smooth(.05,.55,t)*(1+.14*Math.sin(smooth(.05,.5,t)*Math.PI));
+  const R=Math.min(W*.19,H*.10);
+  const fy=Math.sin(t*2.4)*R*.07, dx=R*.56, dy=R*.10;
+  const ra=smooth(.05,.75,t);
+
+  const grd=ctx.createRadialGradient(W/2,cyR+fy,0,W/2,cyR+fy,R*3.1);
+  grd.addColorStop(0,`rgba(255,130,190,${(.22*ra).toFixed(3)})`);
+  grd.addColorStop(.5,`rgba(255,205,120,${(.12*ra).toFixed(3)})`);
+  grd.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.globalCompositeOperation='lighter';
+  ctx.fillStyle=grd; ctx.fillRect(W/2-R*3.1,cyR+fy-R*3.1,R*6.2,R*6.2);
+  ctx.globalCompositeOperation='source-over';
+
+  ctx.globalAlpha=ra;
+  ring(W/2-dx,cyR-dy+fy,R,-.38,t*2.2,'#ffd56b','#ff7eb3',pop);
+  ring(W/2+dx,cyR+dy+fy,R,.38,t*2.2+1.5,'#ffe08a','#c99bff',pop);
+  diamond(W/2,cyR-R*.92+fy,R*.30*pop,t);
+
+  // جرقه‌ها
+  const sp=['✦','✧','★','⋆','✩'];
+  for(let k=0;k<18;k++){
+    const a=k*.3927+t*.35, rr=R*(1.45+.2*Math.sin(t*2.2+k));
+    const tw=.45+.55*Math.abs(Math.sin(t*3.2+k*1.7));
+    ctx.fillStyle=k%3===0?'#fff3c4':k%3===1?'#ffb6d9':'#e3d4ff';
+    ctx.font=`${Math.max(11,Math.round(R*.22*tw))}px "Segoe UI Symbol",Arial`;
+    ctx.fillText(sp[k%5],W/2+Math.cos(a)*rr*1.55,cyR+fy+Math.sin(a)*rr*.92);
+  }
+
+  // قلب + جمله هم‌زمان
+  const ha=smooth(1.35,2.1,t);
+  heart(t,ha);
+  if(t>1.55)txt.classList.add('show'); else txt.classList.remove('show');
+}
+requestAnimationFrame(frame);
+
+addEventListener('pointerdown',()=>{
+  st=performance.now(); txt.classList.remove('show');
+},{passive:true});
+})();
+</script>
+</body>
+</html>
