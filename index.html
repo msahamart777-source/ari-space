@@ -11,7 +11,7 @@
   canvas{position:fixed;inset:0;display:block}
   .ui{position:fixed;inset:0;pointer-events:none;user-select:none;
     font-family:Tahoma,"Segoe UI",Arial,sans-serif}
-  .finale{position:absolute;left:0;right:0;top:57%;text-align:center;padding:0 5vw}
+  .finale{position:absolute;left:0;right:0;top:59%;text-align:center;padding:0 5vw}
   .her{font-size:clamp(38px,9vw,84px);font-weight:900;color:#ff8fc0;
     text-shadow:0 0 18px rgba(255,80,140,.95),0 0 48px rgba(255,50,120,.6);
     opacity:0;transform:translateY(14px) scale(.98);
@@ -42,8 +42,8 @@
 const CFG = {
   HER: "ARI",
   HIM: "AYKAN",
-  IMAGE: "eye.jpg?v=120",
-  // ناحیه تقریبی خود چشم داخل اسکرین‌شات (اگر تشخیص خودکار خطا کرد)
+  IMAGE: "eye.jpg?v=200",
+  // برش تقریبی خود چشم در اسکرین‌شات (اگر تشخیص خودکار خطا کرد)
   FALLBACK_CROP: { x: 0.00, y: 0.615, w: 1.00, h: 0.325 }
 };
 
@@ -51,7 +51,6 @@ const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const mixc=(c1,c2,t)=>[lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];
-function hash2(x,y){const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);}
 
 function makePal(stops,n=16){
   const arr=new Array(n);
@@ -69,9 +68,10 @@ function makePal(stops,n=16){
 }
 
 const heartPal = makePal([
-  [0,   [55,8,25]],
-  [0.5, [228,52,104]],
-  [1,   [255,232,245]]
+  [0,   [60,8,28]],
+  [0.45,[225,48,105]],
+  [0.8, [255,130,175]],
+  [1,   [255,238,248]]
 ]);
 
 const RAMP = ` .'^",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$`;
@@ -89,7 +89,7 @@ function resize(){
   canvas.style.width=W+'px'; canvas.style.height=H+'px';
   ctx.setTransform(DPR,0,0,DPR,0,0);
 
-  const targetCols=clamp(Math.round(W/9.5),44,78);
+  const targetCols=clamp(Math.round(W/9.5),42,76);
   CW=W/targetCols;
   CH=CW*1.62;
   cols=targetCols+1;
@@ -102,9 +102,9 @@ function resize(){
 resize();
 window.addEventListener('resize',resize);
 
-/* ---------- بارگذاری عکس چشم و آماده‌سازی پیکسلی ---------- */
+/* ---------- بارگذاری عکس eye.jpg و حذف نوار مشکی ---------- */
 let imgW=0, imgH=0, pix=null, ready=false;
-let pupil={x:0.585,y:0.46};
+let pupil={x:0.59, y:0.47};
 const img=new Image();
 
 function analyze(){
@@ -112,7 +112,7 @@ function analyze(){
     const iw=img.naturalWidth, ih=img.naturalHeight;
     if(!iw||!ih) return;
 
-    const sw=Math.min(320,iw);
+    const sw=Math.min(360,iw);
     const sh=Math.max(1,Math.round(ih*sw/iw));
 
     const off=document.createElement('canvas');
@@ -121,29 +121,29 @@ function analyze(){
     octx.drawImage(img,0,0,iw,ih,0,0,sw,sh);
     const full=octx.getImageData(0,0,sw,sh).data;
 
-    // پیدا کردن نوار غیرمشکی چشم در اسکرین‌شات
+    // پیدا کردن محدوده غیرمشکی چشم
     let y0=-1,y1=-1;
     for(let y=0;y<sh;y++){
       let cnt=0,sum=0;
       for(let x=0;x<sw;x++){
         const idx=(y*sw+x)*4;
         const lum=0.2126*full[idx]+0.7152*full[idx+1]+0.0722*full[idx+2];
-        if(lum>18){sum+=lum;cnt++;}
+        if(lum>20){sum+=lum;cnt++;}
       }
-      if(cnt>sw*0.06 && sum/cnt>20){
+      if(cnt>sw*0.06 && sum/cnt>22){
         if(y0<0) y0=y;
         y1=y;
       }
     }
 
     let cx0,cy0,cw,ch;
-    if(y0<0 || y1-y0<sh*0.08){
+    if(y0<0 || y1-y0<sh*0.07){
       cx0=CFG.FALLBACK_CROP.x*sw;
       cy0=CFG.FALLBACK_CROP.y*sh;
       cw=CFG.FALLBACK_CROP.w*sw;
       ch=CFG.FALLBACK_CROP.h*sh;
     }else{
-      const padY=Math.round((y1-y0)*0.05);
+      const padY=Math.round((y1-y0)*0.04);
       y0=Math.max(0,y0-padY);
       y1=Math.min(sh-1,y1+padY);
       cx0=0;
@@ -152,7 +152,7 @@ function analyze(){
       ch=y1-y0+1;
     }
 
-    const tw=Math.min(820,Math.round(cw));
+    const tw=Math.min(860,Math.round(cw));
     const th=Math.max(1,Math.round(ch*tw/cw));
 
     const fin=document.createElement('canvas');
@@ -163,22 +163,22 @@ function analyze(){
     pix=fctx.getImageData(0,0,tw,th).data;
     imgW=tw; imgH=th;
 
-    // پیدا کردن مردمک تیره
+    // پیدا کردن مرکز مردمک تیره
     let sumW=0,sx=0,sy=0;
-    const xA=Math.floor(tw*0.30), xB=Math.floor(tw*0.80);
-    const yA=Math.floor(th*0.15), yB=Math.floor(th*0.86);
+    const xA=Math.floor(tw*0.28), xB=Math.floor(tw*0.78);
+    const yA=Math.floor(th*0.15), yB=Math.floor(th*0.85);
     for(let y=yA;y<yB;y++){
       for(let x=xA;x<xB;x++){
         const idx=(y*tw+x)*4;
         const lum=(0.2126*pix[idx]+0.7152*pix[idx+1]+0.0722*pix[idx+2])/255;
-        if(lum<0.24){
-          const w=0.26-lum;
+        if(lum<0.22){
+          const w=0.24-lum;
           sumW+=w; sx+=x*w; sy+=y*w;
         }
       }
     }
     if(sumW>0){
-      pupil.x=clamp((sx/sumW)/tw,0.36,0.70);
+      pupil.x=clamp((sx/sumW)/tw,0.42,0.68);
       pupil.y=clamp((sy/sumW)/th,0.25,0.68);
     }
     ready=true;
@@ -191,14 +191,14 @@ img.onload=()=>{ analyze(); startTime=performance.now(); };
 img.onerror=()=>{ startTime=performance.now(); };
 img.src=CFG.IMAGE;
 
-/* ---------- زمان‌بندی ---------- */
+/* زمان‌بندی */
 const T={
-  openStart:0.12, openDur:0.75,
-  blinks:[1.85, 2.65],
-  zoomStart:2.95, zoomDur:2.30,
-  spaceIn:4.95, spaceFull:5.85,
-  heartIn:5.25,
-  herIn:6.30, himIn:7.05
+  openStart:0.10, openDur:0.70,
+  blinks:[1.75, 2.55],
+  zoomStart:2.85, zoomDur:2.25,
+  spaceIn:4.70, spaceFull:5.60,
+  heartIn:5.00,
+  herIn:6.10, himIn:6.85
 };
 
 function opennessAt(t){
@@ -213,31 +213,26 @@ function opennessAt(t){
 function zoomP(t){ return clamp((t-T.zoomStart)/T.zoomDur,0,1); }
 function zoomScale(t){
   const p=zoomP(t);
-  return Math.pow(15.5,Math.pow(p,1.75));
+  return Math.pow(15,Math.pow(p,1.75));
 }
 
-/* ---------- رسم چشم از روی عکس به صورت پیکسل/کاراکتر آرت ---------- */
+/* ---------- رسم عکس چشم به صورت پیکسل/کاراکترآرت واضح ---------- */
 function drawPhotoEye(t,alpha){
   if(!ready) return;
 
-  const centerY=H*0.46;
-  const aspect=imgW/imgH;
+  const centerY=H*0.45;
 
-  // ابعاد بلوک مستطیلی کاراکترها (مثل تصویر تیک‌تاک)
-  let COLS=78;
-  let blockW=W*0.96;
-  let cellW=blockW/COLS;
+  // بلوک مستطیلی کاراکترها مثل تصویر تیک‌تاک
+  const COLS=80;
+  const ROWS=30;
+  let cellW=Math.min(W*0.95/COLS, 9.8);
   let cellH=cellW*1.58;
-  let ROWS=Math.round((imgH/imgW)*(COLS*cellW/cellH));
-  ROWS=clamp(ROWS,18,42);
-
-  let blockH=ROWS*cellH;
-  if(blockH>H*0.62){
-    const k=(H*0.62)/blockH;
+  if(ROWS*cellH > H*0.62){
+    const k=(H*0.62)/(ROWS*cellH);
     cellW*=k; cellH*=k;
-    blockW=COLS*cellW; blockH=ROWS*cellH;
   }
-
+  const blockW=COLS*cellW;
+  const blockH=ROWS*cellH;
   const originX=W/2-blockW/2;
   const originY=centerY-blockH/2;
 
@@ -252,9 +247,22 @@ function drawPhotoEye(t,alpha){
   if(aEye<=0.001) return;
   ctx.globalAlpha=aEye;
 
-  ctx.font=`${Math.round(cellH*0.80)}px "Courier New",ui-monospace,monospace`;
+  ctx.font=`${Math.round(cellH*0.82)}px "Courier New",ui-monospace,monospace`;
   ctx.textAlign='center';
   ctx.textBaseline='middle';
+
+  // هاله گرم پشت کل بلوک (مثل تصویر تیک‌تاک)
+  const gx=W/2, gy=centerY;
+  const grdBg=ctx.createRadialGradient(gx,gy,0,gx,gy,Math.max(blockW,blockH)*0.72);
+  grdBg.addColorStop(0,`rgba(170,55,35,${(0.18*aEye).toFixed(3)})`);
+  grdBg.addColorStop(0.6,`rgba(120,30,25,${(0.09*aEye).toFixed(3)})`);
+  grdBg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation='lighter';
+  ctx.fillStyle=grdBg;
+  ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='source-over';
+  ctx.globalAlpha=aEye;
 
   for(let j=0;j<ROWS;j++){
     const py=originY+(j+0.5)*cellH;
@@ -267,9 +275,9 @@ function drawPhotoEye(t,alpha){
       const nx=(i+0.5)/COLS;
       const u=camX+(nx-0.5)/zoom;
 
-      // محوشدگی نرم لبه‌های مستطیل کاراکتری
-      const edgeX=Math.min(i,COLS-1-i)/(COLS*0.09);
-      const edgeY=Math.min(j,ROWS-1-j)/(ROWS*0.12);
+      // محوشدگی نرم لبه‌های مستطیل
+      const edgeX=Math.min(i,COLS-1-i)/(COLS*0.085);
+      const edgeY=Math.min(j,ROWS-1-j)/(ROWS*0.115);
       const boxFade=clamp(Math.min(edgeX,edgeY),0,1);
       if(boxFade<=0.01) continue;
 
@@ -282,58 +290,71 @@ function drawPhotoEye(t,alpha){
       const r=pix[idx], g=pix[idx+1], b=pix[idx+2], a=pix[idx+3];
       if(a<10) continue;
 
-      let lum=(0.2126*r+0.7152*g+0.0722*b)/255;
-
-      // برجسته‌سازی و حفظ جزئیات تیره‌ها تا مردمک و مژه‌ها محو نشوند
-      const tone=Math.pow(lum,0.62);
-      let charVal=0.07+0.93*tone;
-
-      // درخشش نقطه‌ی سفید مردمک
+      const lum=(0.2126*r+0.7152*g+0.0722*b)/255;
       const du=u-pupil.x, dv=v-pupil.y;
       const dp=Math.sqrt(du*du+dv*dv);
-      if(dp<0.045 && lum>0.65){
-        charVal=1;
+
+      let charVal, cr, cg, cb;
+
+      if(lum>0.72){
+        // سفیدی چشم و نقطه درخشان
+        charVal=0.72+0.26*(lum-0.72)/0.28;
+        cr=Math.min(255,Math.round(r*1.05+10));
+        cg=Math.min(255,Math.round(g*1.05+8));
+        cb=Math.min(255,Math.round(b*1.05+10));
+      }else if(lum>0.36){
+        // پوست کرم/صورتی و سایه‌های روشن
+        charVal=0.42+0.30*(lum-0.36)/0.36;
+        cr=Math.min(255,Math.round(r*1.18+20));
+        cg=Math.min(255,Math.round(g*1.10+14));
+        cb=Math.min(255,Math.round(b*1.08+12));
+      }else if(lum>0.13){
+        // عنبیه قهوه‌ای (واضح و گرم)
+        charVal=0.26+0.30*(lum-0.13)/0.23;
+        cr=Math.min(255,Math.round(185+60*(lum-0.13)/0.23));
+        cg=Math.min(255,Math.round(92+50*(lum-0.13)/0.23));
+        cb=Math.min(255,Math.round(42+25*(lum-0.13)/0.23));
+      }else{
+        // مردمک مشکی و مژه‌های تیره: به جای حذف، با رنگ قرمز-قهوه‌ای تیره واضح می‌شود
+        charVal=0.32+0.28*(lum/0.13);
+        cr=Math.round(85+35*(lum/0.13));
+        cg=Math.round(32+16*(lum/0.13));
+        cb=Math.round(26+14*(lum/0.13));
       }
 
-      // انیمیشن ظریف پیکسلی
-      charVal*=0.95+0.05*Math.sin(t*4.0+i*0.35+j*0.55);
+      // برجسته کردن نقطه سفید مردمک
+      const isCatchlight = (dp<0.055 && lum>0.55);
+      if(isCatchlight){
+        charVal=1.0;
+        cr=255; cg=255; cb=255;
+      }
+
+      // مژه‌های دور چشم (لبه‌های بالا/پایین ناحیه تیره)
+      if((v<0.12 || v>0.88) && lum<0.25){
+        charVal=0.46;
+        cr=68; cg=26; cb=22;
+      }
+
+      charVal*=0.95+0.05*Math.sin(t*4.2+i*0.35+j*0.55);
       charVal*=boxFade;
 
       if(charVal<0.055) continue;
 
-      const ch=RAMP[Math.min(RL,Math.floor(charVal*RL))];
+      const ch=isCatchlight ? '✦' : RAMP[Math.min(RL,Math.floor(charVal*RL))];
       if(ch===' ') continue;
 
-      // رنگ واقعی عکس + روشن‌تر شدن ملایم تیره‌ها تا روی پس‌زمینه مشکی دیده شوند
-      let cr=Math.min(255,Math.round(r*1.24+24));
-      let cg=Math.min(255,Math.round(g*1.16+18));
-      let cb=Math.min(255,Math.round(b*1.18+20));
-
-      if(lum<0.08 && dp<0.25){
-        // ته‌رنگ بنفش/قهوه‌ای خیلی تیره برای مردمک تا بافتش معلوم باشد
-        cr=Math.max(cr,32);
-        cg=Math.max(cg,22);
-        cb=Math.max(cb,38);
-      }
-      if(dp<0.045 && lum>0.65){
-        cr=255; cg=255; cb=255;
-      }
-
-      ctx.fillStyle=`rgb(${cr},${cg},${cb})`;
+      ctx.fillStyle=`rgb(${clamp(cr,0,255)},${clamp(cg,0,255)},${clamp(cb,0,255)})`;
       ctx.fillText(ch,px,py);
     }
   }
 
-  // هاله گرم پشت بلوک + هاله دور مردمک هنگام زوم
+  // درخشش ملایم دور مردمک هنگام زوم
   const pupScreenX=W/2+(pupil.x-camX)*blockW*zoom;
   const pupScreenY=centerY+(pupil.y-camY)*blockH*zoom;
-  const glowR=Math.max(45,Math.min(W,H)*0.18*(1+p*2.8));
-
+  const glowR=Math.max(45,Math.min(W,H)*0.18*(1+p*2.6));
   const grd=ctx.createRadialGradient(pupScreenX,pupScreenY,0,pupScreenX,pupScreenY,glowR);
-  grd.addColorStop(0,`rgba(255,215,190,${(0.10*aEye).toFixed(3)})`);
-  grd.addColorStop(0.5,`rgba(190,120,90,${(0.06*aEye).toFixed(3)})`);
-  grd.addColorStop(1,'rgba(0,0,0,0)');
-
+  grd.addColorStop(0,`rgba(255,200,170,${(0.12*aEye).toFixed(3)})`);
+  grd.addColorStop(1,'rgba(255,200,170,0)');
   ctx.globalAlpha=1;
   ctx.globalCompositeOperation='lighter';
   ctx.fillStyle=grd;
@@ -341,7 +362,7 @@ function drawPhotoEye(t,alpha){
   ctx.globalCompositeOperation='source-over';
 }
 
-/* ---------- قلب کاراکتری و فضا ---------- */
+/* ---------- قلب و فضا ---------- */
 function drawCharHeart(t,alpha){
   const cy=H*0.35;
   const pulse=1+0.035*Math.sin(t*4.0);
@@ -416,7 +437,6 @@ function starChar(b){
 }
 
 function drawSpace(t,dt,alpha){
-  const cy=H*0.35;
   const Rbase=Math.min(W*0.38,H*0.18);
   const ha=smoothstep(T.heartIn,T.heartIn+0.95,t)*alpha;
 
@@ -443,14 +463,14 @@ function drawSpace(t,dt,alpha){
   ctx.globalAlpha=1;
 }
 
-/* ---------- اسم‌ها ---------- */
+/* اسم‌ها */
 const herEl=document.getElementById('herEl');
 const himEl=document.getElementById('himEl');
 herEl.textContent=CFG.HER;
 himEl.textContent=CFG.HIM;
 const setShow=(el,on)=>on?el.classList.add('show'):el.classList.remove('show');
 
-/* ---------- حلقه اصلی ---------- */
+/* حلقه اصلی */
 let startTime=performance.now();
 let last=0;
 
